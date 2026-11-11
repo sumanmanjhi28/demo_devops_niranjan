@@ -250,12 +250,42 @@ resource "aws_eks_cluster" "main" {
     security_group_ids      = [aws_security_group.eks_cluster.id]
   }
 
+  # Enable cluster creator admin access
+  access_config {
+    authentication_mode                         = "API_AND_CONFIG_MAP"
+    bootstrap_cluster_creator_admin_permissions = true
+  }
+
   depends_on = [
     aws_iam_role_policy_attachment.eks_cluster_policy,
     aws_iam_role_policy_attachment.eks_vpc_resource_controller,
   ]
 
   tags = var.tags
+}
+
+# EKS Access Entry for Additional IAM Users/Roles
+# This allows other IAM users to access the cluster
+resource "aws_eks_access_entry" "admin_user" {
+  cluster_name  = aws_eks_cluster.main.name
+  principal_arn = "arn:aws:iam::${data.aws_caller_identity.current.account_id}:user/Suman_learning"
+  type          = "STANDARD"
+
+  tags = merge(
+    var.tags,
+    { Name = "${var.app_name}-admin-access" }
+  )
+}
+
+# Associate admin policy with the access entry
+resource "aws_eks_access_policy_association" "admin_user_policy" {
+  cluster_name  = aws_eks_cluster.main.name
+  principal_arn = aws_eks_access_entry.admin_user.principal_arn
+  policy_arn    = "arn:aws:eks::aws:cluster-access-policy/AmazonEKSClusterAdminPolicy"
+
+  access_scope {
+    type = "cluster"
+  }
 }
 
 # EKS Node Group
