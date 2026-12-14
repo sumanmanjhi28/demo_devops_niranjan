@@ -266,27 +266,33 @@ resource "aws_eks_cluster" "main" {
 
 # EKS Access Entry for Additional IAM Users/Roles
 # This allows other IAM users to access the cluster
-resource "aws_eks_access_entry" "admin_user" {
-  cluster_name  = aws_eks_cluster.main.name
-  principal_arn = "arn:aws:iam::${data.aws_caller_identity.current.account_id}:user/Suman_learning"
-  type          = "STANDARD"
+# Note: Commented out to avoid conflict if already exists
+# Uncomment and run terraform import if needed:
+# terraform import aws_eks_access_entry.admin_user demo-devops-eks#arn:aws:iam::284874841655:user/Suman_learning
 
-  tags = merge(
-    var.tags,
-    { Name = "${var.app_name}-admin-access" }
-  )
-}
+# resource "aws_eks_access_entry" "admin_user" {
+#   cluster_name  = aws_eks_cluster.main.name
+#   principal_arn = "arn:aws:iam::${data.aws_caller_identity.current.account_id}:user/Suman_learning"
+#   type          = "STANDARD"
+#
+#   tags = merge(
+#     var.tags,
+#     { Name = "${var.app_name}-admin-access" }
+#   )
+# }
 
 # Associate admin policy with the access entry
-resource "aws_eks_access_policy_association" "admin_user_policy" {
-  cluster_name  = aws_eks_cluster.main.name
-  principal_arn = aws_eks_access_entry.admin_user.principal_arn
-  policy_arn    = "arn:aws:eks::aws:cluster-access-policy/AmazonEKSClusterAdminPolicy"
-
-  access_scope {
-    type = "cluster"
-  }
-}
+# resource "aws_eks_access_policy_association" "admin_user_policy" {
+#   cluster_name  = aws_eks_cluster.main.name
+#   principal_arn = aws_eks_access_entry.admin_user.principal_arn
+#   policy_arn    = "arn:aws:eks::aws:cluster-access-policy/AmazonEKSClusterAdminPolicy"
+#
+#   access_scope {
+#     type = "cluster"
+#   }
+#
+#   depends_on = [aws_eks_access_entry.admin_user]
+# }
 
 # EKS Node Group
 resource "aws_eks_node_group" "main" {
@@ -294,6 +300,11 @@ resource "aws_eks_node_group" "main" {
   node_group_name = "${var.app_name}-node-group"
   node_role_arn   = aws_iam_role.eks_nodes.arn
   subnet_ids      = aws_subnet.private[*].id
+  
+  # Specify AMI type explicitly
+  ami_type       = "AL2_x86_64"  # Amazon Linux 2 x86_64
+  capacity_type  = "ON_DEMAND"
+  disk_size      = 20
 
   scaling_config {
     desired_size = var.desired_size
