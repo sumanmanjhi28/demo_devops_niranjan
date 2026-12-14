@@ -301,8 +301,8 @@ resource "aws_eks_node_group" "main" {
   node_role_arn   = aws_iam_role.eks_nodes.arn
   subnet_ids      = aws_subnet.private[*].id
   
-  # Specify AMI type explicitly
-  ami_type       = "AL2_x86_64"  # Amazon Linux 2 x86_64
+  # Specify AMI type explicitly - AL2023 for better EKS 1.31+ support
+  ami_type       = "AL2023_x86_64_STANDARD"
   capacity_type  = "ON_DEMAND"
   disk_size      = 20
 
